@@ -1,2 +1,7 @@
 <resources>
+    <string name="app_name">Middle Homework 5</string>
+    <string name="periodic_refresh_minutes">Refresh period, minutes</string>
+    <string name="delay_first_launch_sec">First launch delay, sec</string>
+    <string name="save_setting">Save</string>
+    <string name="navbar_icon">Navigation</string>
 </resources>

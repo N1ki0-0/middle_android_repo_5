@@ -9,9 +9,9 @@ import androidx.work.NetworkType
 import androidx.work.PeriodicWorkRequest
 import androidx.work.PeriodicWorkRequestBuilder
 import androidx.work.WorkManager
-import com.yandex.practicum.middle_homework_5.data.data_store.SettingContainer.Companion.DEFAULT_REFRESH_PERIOD
-import com.yandex.practicum.middle_homework_5.data.data_store.SettingContainer.Companion.FIST_LAUNCH_DELAY
-import com.yandex.practicum.middle_homework_5.ui.contract.DataStoreService
+import com.example.settings.data_store.SettingContainer.Companion.DEFAULT_REFRESH_PERIOD
+import com.example.settings.data_store.SettingContainer.Companion.FIST_LAUNCH_DELAY
+import com.example.settings.ui.contract.DataStoreService
 import com.yandex.practicum.middle_homework_5.ui.contract.WorkManagerService
 import kotlinx.coroutines.CoroutineScope
 import kotlinx.coroutines.Dispatchers
@@ -24,12 +24,13 @@ class WorkManagerServiceImp(
     private val dataStoreService: DataStoreService,
     private val scope: CoroutineScope = CoroutineScope(Job() + Dispatchers.IO)
 ) : WorkManagerService {
-    private var period:Long = DEFAULT_REFRESH_PERIOD
+
+    private var period: Long = DEFAULT_REFRESH_PERIOD
     private var delayed: Long = FIST_LAUNCH_DELAY
 
     init {
         scope.launch {
-            dataStoreService.settingData.collect{ setting ->
+            dataStoreService.settingData.collect { setting ->
                 period = setting.periodic
                 delayed = setting.delayed
                 Log.i(TAG, "DataStoreService get data : period = $period | delayed $delayed")
@@ -38,36 +39,34 @@ class WorkManagerServiceImp(
         }
     }
 
-    private fun createConstraints(): Constraints {
-        return Constraints.Builder()
-            .setRequiredNetworkType(networkType = NetworkType.CONNECTED)
+    private fun createConstraints(): Constraints =
+        Constraints.Builder()
+            .setRequiredNetworkType(NetworkType.CONNECTED)
             .build()
-    }
 
     private fun createRequest(repeat: Long, delayed: Long): PeriodicWorkRequest {
         val networkConstraints = createConstraints()
         return PeriodicWorkRequestBuilder<RefreshWorker>(
-            repeatInterval = repeat,
+            repeat,
             TimeUnit.MINUTES
-        ).setInitialDelay(duration = delayed, TimeUnit.SECONDS)
-            .setConstraints(constraints = networkConstraints)
+        )
+            .setInitialDelay(delayed, TimeUnit.SECONDS)
+            .setConstraints(networkConstraints)
             .build()
     }
 
     override fun launchRefreshWork() {
-        val request: PeriodicWorkRequest =
-            createRequest(repeat = period, delayed = delayed)
+        val request = createRequest(period, delayed)
         WorkManager.getInstance(context).enqueueUniquePeriodicWork(
-            uniqueWorkName = REFRESH_WORK_NAME,
-            existingPeriodicWorkPolicy = ExistingPeriodicWorkPolicy.CANCEL_AND_REENQUEUE,
-            request = request
+            REFRESH_WORK_NAME,
+            ExistingPeriodicWorkPolicy.CANCEL_AND_REENQUEUE,
+            request
         )
     }
 
     override fun cancelRefreshWork() {
-        WorkManager.getInstance(context).cancelUniqueWork(uniqueWorkName = REFRESH_WORK_NAME)
+        WorkManager.getInstance(context).cancelUniqueWork(REFRESH_WORK_NAME)
     }
-
 
     companion object {
         const val REFRESH_WORK_NAME = "Refresh work"
